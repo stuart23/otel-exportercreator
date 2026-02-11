@@ -21,25 +21,6 @@
         <li><strong>API</strong> allows users to dynamically create exporters</li>
     </ul>
     
-    <h2>Architecture</h2>
-    <pre style="background: #f5f5f5; padding: 15px; border: 1px solid #ddd; overflow-x: auto;">
-Telemetrygen Pods (alpha/beta/gamma)
-    ↓ OTLP (gen={alpha,beta,gamma})
-OpenTelemetry Collector
-    ├─ OTLP Receiver
-    ├─ Resource Processor (adds pod_name)
-    ├─ Batch Processor
-    └─ Exporter Creator (routes by gen attribute)
-        ├─ Prometheus Remote Write Exporter
-        └─ InfluxDB Exporter
-    ↓
-Prometheus / InfluxDB
-    ↓
-Grafana (Visualization)
-    ↓
-Nginx (Frontend + Reverse Proxy)
-    </pre>
-    
     <h2>Components</h2>
     
     <h3>Core Components</h3>
@@ -167,95 +148,10 @@ Nginx (Frontend + Reverse Proxy)
         <li><strong>Visualization</strong>: Grafana queries both backends for visualization</li>
     </ol>
     
-    <h2>Network Diagram - Metrics Flow</h2>
-    <div style="font-family: Arial, sans-serif; padding: 20px; background-color: #f9f9f9; border: 1px solid #ddd; margin: 20px 0;">
-        <div style="display: flex; justify-content: space-around; margin-bottom: 20px; flex-wrap: wrap;">
-            <div style="text-align: center; padding: 15px; background: white; border: 2px solid #4CAF50; border-radius: 5px; margin: 5px; min-width: 140px;">
-                <strong>Telemetrygen Pod</strong><br/>
-                <small>gen=alpha</small><br/>
-                <small style="color: #666;">Emits timeseries</small>
-            </div>
-            <div style="text-align: center; padding: 15px; background: white; border: 2px solid #2196F3; border-radius: 5px; margin: 5px; min-width: 140px;">
-                <strong>Telemetrygen Pod</strong><br/>
-                <small>gen=beta</small><br/>
-                <small style="color: #666;">Emits timeseries</small>
-            </div>
-            <div style="text-align: center; padding: 15px; background: white; border: 2px solid #FF9800; border-radius: 5px; margin: 5px; min-width: 140px;">
-                <strong>Telemetrygen Pod</strong><br/>
-                <small>gen=gamma</small><br/>
-                <small style="color: #666;">Emits timeseries</small>
-            </div>
-        </div>
-        
-        <div style="text-align: center; margin: 15px 0; font-size: 16px; color: #333;">↓ OTLP</div>
-        
-        <div style="text-align: center; padding: 20px; background: white; border: 2px solid #9C27B0; border-radius: 5px; margin: 20px auto; max-width: 500px;">
-            <strong style="font-size: 16px;">OpenTelemetry Collector Pod</strong>
-            <div style="margin-top: 15px; text-align: left; padding: 10px; background: #f5f5f5; border-radius: 3px;">
-                <div style="margin: 5px 0;">• <strong>OTLP Receiver</strong> (gRPC:4317, HTTP:4318)</div>
-                <div style="margin: 5px 0;">• <strong>Resource Processor</strong> (adds attributes)</div>
-                <div style="margin: 5px 0;">• <strong>Batch Processor</strong></div>
-            </div>
-            <div style="margin-top: 15px; padding: 10px; background: #fff3cd; border-left: 3px solid #ffc107;">
-                <div style="margin: 5px 0; font-size: 12px; color: #856404;">
-                    <strong>Dynamic Exporters (routed by gen attribute):</strong>
-                </div>
-                <div style="margin: 5px 0; font-size: 12px; color: #856404; border-bottom: 1px dashed #999; padding-bottom: 5px;">
-                    ┊→ Prometheus Remote Write Exporter
-                </div>
-                <div style="margin: 5px 0; font-size: 12px; color: #856404;">
-                    ┊→ InfluxDB Exporter
-                </div>
-            </div>
-        </div>
-        
-        <div style="text-align: center; margin: 15px 0; font-size: 16px; color: #333;">↓ (dotted lines indicate routing by resource attributes)</div>
-        
-        <div style="display: flex; justify-content: space-around; margin-top: 20px; flex-wrap: wrap;">
-            <div style="text-align: center; padding: 15px; background: white; border: 2px solid #F44336; border-radius: 5px; margin: 5px; min-width: 140px;">
-                <strong>Prometheus Pod</strong><br/>
-                <small>Time-series DB</small>
-            </div>
-            <div style="text-align: center; padding: 15px; background: white; border: 2px solid #00BCD4; border-radius: 5px; margin: 5px; min-width: 140px;">
-                <strong>InfluxDB Pod</strong><br/>
-                <small>Time-series DB</small>
-            </div>
-        </div>
-        
-        <div style="text-align: center; margin: 15px 0; font-size: 16px; color: #333;">↓</div>
-        
-        <div style="text-align: center; padding: 20px; background: white; border: 2px solid #607D8B; border-radius: 5px; margin: 20px auto; max-width: 300px;">
-            <strong>Grafana Pod</strong><br/>
-            <small>Visualization Dashboard</small>
-        </div>
-        
-        <div style="text-align: center; margin: 15px 0; font-size: 16px; color: #333;">↓</div>
-        
-        <div style="text-align: center; padding: 20px; background: white; border: 2px solid #009688; border-radius: 5px; margin: 20px auto; max-width: 300px;">
-            <strong>Nginx Pod</strong><br/>
-            <small>Serves Frontend</small>
-        </div>
-    </div>
-    
-    <div style="font-family: Arial, sans-serif; padding: 20px; background-color: #e3f2fd; border: 2px solid #2196F3; border-radius: 5px; margin: 20px 0;">
-        <h3 style="margin-top: 0; color: #1976D2;">Custom Resource (Exporter CRD)</h3>
-        <p style="margin: 10px 0; line-height: 1.6;">
-            The <strong>Exporter Custom Resource Definition (CRD)</strong> determines which exporters are created dynamically by the OpenTelemetry Collector. 
-            Each Exporter CRD instance specifies:
-        </p>
-        <ul style="margin: 10px 0; padding-left: 25px; line-height: 1.8;">
-            <li><strong>Exporter Type</strong>: Prometheus Remote Write or InfluxDB</li>
-            <li><strong>Resource Attributes</strong>: The <code>gen</code> attribute value (alpha, beta, or gamma) that metrics must match</li>
-            <li><strong>Endpoint Configuration</strong>: Where to send the metrics</li>
-        </ul>
-        <p style="margin: 10px 0; line-height: 1.6;">
-            When metrics flow through the collector, they are <strong>routed to exporters</strong> based on matching the metric's <code>gen</code> resource attribute 
-            with the Exporter CRD's <code>spec.resourceAttributes.generator</code> value. This allows different generators (alpha, beta, gamma) 
-            to be sent to different backends (Prometheus, InfluxDB) or the same backend, all controlled by the CRD configuration.
-        </p>
-    </div>
-
     <h2>Exporter Configuration</h2>
+
+    <p><strong>Note: State is not loaded from the API or shared between users of these buttons, so the below dashboard may not be reflective of the checkboxes states. Click all of them on then off again to reset the state.</strong></p>
+
     <p>Configure exporters for each generator:</p>
     <table border="1" cellpadding="10" cellspacing="0" style="border-collapse: collapse;">
         <thead>
@@ -286,9 +182,10 @@ Nginx (Frontend + Reverse Proxy)
     <p id="status" style="color: red;"></p>
 
     <h2>Grafana Dashboard</h2>
-    <p>Below is an embedded Grafana dashboard showing the collected metrics:</p>
+
+    <p>Below is an embedded Grafana dashboard showing the collected metrics. You may need to set the time window to the last 5/15 minutes to see the metrics.</p>
     
-    <iframe src="/grafana/public-dashboards/71f3d726ee4b437c8839f60815319fdb" width="100%" height="800" frameborder="0"></iframe>
+    <iframe src="/grafana/public-dashboards/9cfa5b4fc191436ba354134b7fe834c4" width="100%" height="800" frameborder="0"></iframe>
     
     <h2>Deployment</h2>
     
