@@ -1,0 +1,18 @@
+apiVersion: telemetry.opentelemetry.io/v1alpha1
+kind: Exporter
+metadata:
+  name: influxdb-exporter
+  namespace: default
+  labels:
+    app: influxdb
+spec:
+  exporterType: influxdb
+  endpoint: http://influxdb:8086
+  config:
+    org: myorg
+    bucket: mybucket
+    token: my-super-secret-auth-token
+  tls:
+    insecure: true
+    insecure_skip_verify: true
+  enabled: true

@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  labels:
+    app: grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      initContainers:
+      - name: datasource-init
+        image: busybox:1.36
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+          ORG=$(cat /secrets/org)
+          BUCKET=$(cat /secrets/bucket)
+          TOKEN=$(cat /secrets/token)
+          cat /datasources-source/datasources.yaml | \
+            sed "s|\${INFLUXDB_ORG}|${ORG}|g" | \
+            sed "s|\${INFLUXDB_BUCKET}|${BUCKET}|g" | \
+            sed "s|\${INFLUXDB_TOKEN}|${TOKEN}|g" > /datasources/datasources.yaml
+        volumeMounts:
+        - name: datasources
+          mountPath: /datasources
+        - name: datasources-source
+          mountPath: /datasources-source
+          readOnly: true
+        - name: influxdb-secret
+          mountPath: /secrets
+          readOnly: true
+      containers:
+      - name: grafana
+        image: grafana/grafana:latest
+        ports:
+        - name: http
+          containerPort: 3000
+          protocol: TCP
+        env:
+        - name: GF_SECURITY_ADMIN_USER
+          valueFrom:
+            secretKeyRef:
+              name: grafana-credentials
+              key: admin-user
+        - name: GF_SECURITY_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: grafana-credentials
+              key: admin-password
+        - name: GF_INSTALL_PLUGINS
+          value: ""
+        - name: GF_SECURITY_ALLOW_EMBEDDING
+          value: "true"
+        - name: GF_SERVER_SERVE_FROM_SUB_PATH
+          value: "true"
+        - name: GF_SERVER_ROOT_URL
+          value: "%(protocol)s://%(domain)s:%(http_port)s/grafana/"
+        volumeMounts:
+        - name: datasources
+          mountPath: /etc/grafana/provisioning/datasources
+        - name: dashboard-provisioning
+          mountPath: /etc/grafana/provisioning/dashboards
+        - name: dashboard
+          mountPath: /etc/grafana/dashboards
+        - name: storage
+          mountPath: /var/lib/grafana
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      volumes:
+      - name: datasources
+        emptyDir: {}
+      - name: datasources-source
+        configMap:
+          name: grafana-datasources
+      - name: dashboard-provisioning
+        configMap:
+          name: grafana-dashboard-provisioning
+      - name: dashboard
+        configMap:
+          name: grafana-dashboard
+      - name: storage
+        emptyDir: {}
+      - name: influxdb-secret
+        secret:
+          secretName: influxdb-credentials

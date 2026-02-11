@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../base
+nameSuffix: -beta
+patches:
+- target:
+    kind: Deployment
+    name: random-gauge
+  patch: |
+    - op: replace
+      path: /spec/template/spec/containers/0/args
+      value:
+        - metrics
+        - --otlp-endpoint=otel-collector:4317
+        - --otlp-insecure
+        - --rate=2
+        - --duration=87600h
+        - --telemetry-attributes=generator="beta"

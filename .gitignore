@@ -1,0 +1,8 @@
+components/ingress/domain.cert.pem
+components/ingress/private.key.pem
+components/ingress/ingress.yaml
+components/ingress/kustomization.yaml
+components/ingress/tls-secret-extfile.yaml
+components/ingress/public.key.pem
+
+terraform/

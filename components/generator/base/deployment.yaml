@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: random-gauge
+  labels:
+    app: random-gauge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: random-gauge
+  template:
+    metadata:
+      labels:
+        app: random-gauge
+    spec:
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.96.0
+        args:
+        - metrics
+        - --otlp-endpoint=otel-collector:4317
+        - --otlp-insecure
+        - --rate=1
+        - --duration=87600h
+        - --telemetry-attributes=generator="alpha"
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "10m"
+          limits:
+            memory: "64Mi"
+            cpu: "50m"

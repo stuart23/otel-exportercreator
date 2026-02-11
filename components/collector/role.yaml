@@ -1,0 +1,27 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: otel-collector
+  labels:
+    app: otel-collector
+rules:
+# Permissions to read Exporter CRD instances
+- apiGroups:
+  - telemetry.opentelemetry.io
+  resources:
+  - exporters
+  verbs:
+  - get
+  - list
+  - watch
+# Permissions for k8s_observer to discover pods, services, etc. (if needed)
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - services
+  - endpoints
+  verbs:
+  - get
+  - list
+  - watch

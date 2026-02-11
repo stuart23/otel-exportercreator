@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- deployment.yaml
+- service.yaml
+- secret.yaml
+- secret-influx.yaml
+
+configMapGenerator:
+- name: grafana-datasources
+  files:
+  - datasources.yaml
+- name: grafana-dashboard-provisioning
+  files:
+  - dashboards.yaml
+- name: grafana-dashboard
+  files:
+  - dashboard.json

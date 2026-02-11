@@ -1,0 +1,15 @@
+apiVersion: telemetry.opentelemetry.io/v1alpha1
+kind: Exporter
+metadata:
+  name: otlp-exporter
+  namespace: default
+  labels:
+    app: otlp-backend
+spec:
+  exporterType: otlp
+  endpoint: http://backend:4317
+  tls:
+    insecure: true
+  config:
+    compression: gzip
+  enabled: true

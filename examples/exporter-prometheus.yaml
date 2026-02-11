@@ -1,0 +1,17 @@
+apiVersion: telemetry.opentelemetry.io/v1alpha1
+kind: Exporter
+metadata:
+  name: prometheus-exporter
+  namespace: default
+  labels:
+    app: prometheus
+spec:
+  exporterType: prometheusremotewrite
+  endpoint: http://prometheus:9090/api/v1/write
+  tls:
+    insecure: true
+    insecure_skip_verify: true
+  config:
+    resource_to_telemetry_conversion:
+      enabled: true
+  enabled: true

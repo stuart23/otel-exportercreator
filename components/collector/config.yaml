@@ -1,0 +1,117 @@
+extensions:
+  k8s_observer:
+    observe_pods: false
+    observe_nodes: false
+    observe_services: false
+    observe_ingresses: false
+    observe_crds:
+    - group: telemetry.opentelemetry.io
+      version: v1alpha1
+      kind: Exporter
+    namespaces:
+    - default
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+  prometheus:
+    config:
+      scrape_configs:
+      - job_name: 'otel-collector-self'
+        scrape_interval: 10s
+        static_configs:
+        - targets: [ 'localhost:8888' ]
+
+processors:
+  resource:
+    attributes:
+    - key: collector_pod_name
+      value: ${POD_NAME}
+      action: insert
+  groupbyattrs:
+    keys:
+    - generator
+  batch:
+    metadata_keys:
+    - generator
+
+exporters:
+  prometheusremotewrite/internal:
+    endpoint: http://prometheus:9090/api/v1/write
+    tls:
+      insecure: true
+      insecure_skip_verify: true
+    resource_to_telemetry_conversion:
+      enabled: true
+
+  exporter_creator:
+    # Watch the k8s_observer extension for CRD endpoints
+    watch_observers: [ k8s_observer ]
+
+    # Routing rules - map resource attributes to endpoint properties
+    routing:
+      rules:
+      - resource_attribute: generator
+        endpoint_property: spec.resourceAttributes.generator
+        # TODO: endpoint_property_in: 
+
+        # Default exporters for unmatched telemetry
+        # default_exporters: []
+
+        # Exporter templates - created when CRD instances match rules
+    exporters:
+      # Prometheus Remote Write exporter template
+      prometheusremotewrite/crd:
+        rule: type == "k8s.crd" && kind == "Exporter" && spec.exporterType == "prometheusremotewrite"
+        config:
+          endpoint: '`spec["endpoint"]`'
+          tls:
+            insecure: '`spec["tls"]["insecure"]`'
+            insecure_skip_verify: '`spec["tls"]["insecure_skip_verify"]`'
+          resource_to_telemetry_conversion:
+            enabled: '`spec["config"]["resource_to_telemetry_conversion"]["enabled"]`'
+
+      # InfluxDB exporter template
+      influxdb/crd:
+        rule: type == "k8s.crd" && kind == "Exporter" && spec["exporterType"] == "influxdb"
+        config:
+          endpoint: '`spec["endpoint"]`'
+          org: '`spec["config"]["org"]`'
+          bucket: '`spec["config"]["bucket"]`'
+          token: '`spec["config"]["token"]`'
+          tls:
+            insecure: '`spec["tls"]["insecure"]`'
+            insecure_skip_verify: '`spec["tls"]["insecure_skip_verify"]`'
+
+      # OTLP exporter template
+      otlp/crd:
+        rule: type == "k8s.crd" && kind == "Exporter" && spec["exporterType"] == "otlp"
+        config:
+          endpoint: '`spec["endpoint"]`'
+          tls:
+            insecure: '`spec["tls"]["insecure"]`'
+          compression: '`spec["config"]["compression"]`'
+
+  debug:
+    verbosity: detailed
+
+service:
+  extensions: [ k8s_observer ]
+  telemetry:
+    metrics:
+      level: detailed
+    logs:
+      level: info
+  pipelines:
+    metrics:
+      receivers: [ otlp ]
+      processors: [ resource, groupbyattrs, batch ]
+      exporters: [ exporter_creator ]
+    metrics/self:
+      receivers: [ prometheus ]
+      processors: [ batch ]
+      exporters: [ prometheusremotewrite/internal ]

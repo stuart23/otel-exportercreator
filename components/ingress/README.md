@@ -1,0 +1,1 @@
+## Note: Ingress resources are not included in this repo.
